@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../core/constants.dart';
-import 'neu_box.dart';
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_text_styles.dart';
 
-/// Neumorphic Status Badge - Pill shape dengan raised effect
+/// iOS Minimalist Status Badge
+/// Flat design with border, no shadow
 class StatusBadge extends StatelessWidget {
   final String status;
   final double? fontSize;
@@ -19,43 +21,42 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusLower = status.toLowerCase();
-    Color textColor;
-    IconData? icon;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    // Tentukan warna dan icon berdasarkan status
-    switch (statusLower) {
+    final statusColor = AppColors.getStatusColor(status);
+    final statusBgColor = AppColors.getStatusBgColor(status);
+
+    IconData? icon;
+    switch (status.toLowerCase()) {
       case 'open':
-        textColor = AppColors.statusOpen;
         icon = Icons.radio_button_unchecked;
         break;
-      case 'in progress':
-        textColor = AppColors.statusInProgress;
+      case 'assigned':
+        icon = Icons.person;
+        break;
+      case 'on progress':
+      case 'onprogress':
         icon = Icons.pending;
         break;
-      case 'resolved':
-        textColor = AppColors.statusResolved;
+      case 'closed':
         icon = Icons.check_circle;
         break;
-      case 'closed':
-        textColor = AppColors.statusClosed;
-        icon = Icons.lock;
-        break;
-      default:
-        textColor = AppColors.textSecondary;
-        icon = Icons.help_outline;
     }
 
     return Container(
       padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: AppSizes.paddingMedium,
-            vertical: AppSizes.paddingSmall,
+          const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
           ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        boxShadow: NeuShadow.raised,
+        color: statusBgColor,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusBadge),
+        border: Border.all(
+          color: statusColor.withValues(alpha: 0.3),
+          width: AppSpacing.borderWidth,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -63,27 +64,39 @@ class StatusBadge extends StatelessWidget {
           if (withIcon && icon != null) ...[
             Icon(
               icon,
-              size: fontSize != null ? fontSize! + 4 : AppSizes.iconSmall,
-              color: textColor,
+              size: fontSize != null ? fontSize! + 2 : AppSpacing.iconSmall,
+              color: statusColor,
             ),
-            SizedBox(width: AppSizes.marginSmall),
+            AppSpacing.hxs,
           ],
           Text(
-            status,
-            style: TextStyle(
-              color: textColor,
-              fontSize: fontSize ?? AppSizes.fontSmall,
+            _formatStatus(status),
+            style: (isDark ? AppTextStyles.caption2Dark : AppTextStyles.caption2Light)
+                .copyWith(
+              color: statusColor,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
             ),
           ),
         ],
       ),
     );
   }
+
+  String _formatStatus(String status) {
+    switch (status.toLowerCase()) {
+      case 'in progress':
+      case 'inprogress':
+        return 'On Progress';
+      case 'on progress':
+      case 'onprogress':
+        return 'On Progress';
+      default:
+        return status;
+    }
+  }
 }
 
-/// Neumorphic Priority Badge
+/// iOS Minimalist Priority Badge
 class PriorityBadge extends StatelessWidget {
   final String priority;
   final double? fontSize;
@@ -100,42 +113,41 @@ class PriorityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final priorityLower = priority.toLowerCase();
-    Color textColor;
-    IconData? icon;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    switch (priorityLower) {
+    final priorityColor = AppColors.getPriorityColor(priority);
+
+    IconData? icon;
+    switch (priority.toLowerCase()) {
       case 'low':
-        textColor = AppColors.priorityLow;
         icon = Icons.arrow_downward;
         break;
       case 'medium':
-        textColor = AppColors.priorityMedium;
         icon = Icons.remove;
         break;
       case 'high':
-        textColor = AppColors.priorityHigh;
         icon = Icons.arrow_upward;
         break;
       case 'urgent':
-        textColor = AppColors.priorityUrgent;
+      case 'critical':
         icon = Icons.priority_high;
         break;
-      default:
-        textColor = AppColors.textSecondary;
-        icon = Icons.help_outline;
     }
 
     return Container(
       padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: AppSizes.paddingMedium,
-            vertical: AppSizes.paddingSmall,
+          const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
           ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        boxShadow: NeuShadow.raised,
+        color: priorityColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusBadge),
+        border: Border.all(
+          color: priorityColor.withValues(alpha: 0.3),
+          width: AppSpacing.borderWidth,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -143,18 +155,17 @@ class PriorityBadge extends StatelessWidget {
           if (withIcon && icon != null) ...[
             Icon(
               icon,
-              size: fontSize != null ? fontSize! + 4 : AppSizes.iconSmall,
-              color: textColor,
+              size: fontSize != null ? fontSize! + 2 : AppSpacing.iconSmall,
+              color: priorityColor,
             ),
-            SizedBox(width: AppSizes.marginSmall),
+            AppSpacing.hxs,
           ],
           Text(
             priority,
-            style: TextStyle(
-              color: textColor,
-              fontSize: fontSize ?? AppSizes.fontSmall,
+            style: (isDark ? AppTextStyles.caption2Dark : AppTextStyles.caption2Light)
+                .copyWith(
+              color: priorityColor,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -163,7 +174,7 @@ class PriorityBadge extends StatelessWidget {
   }
 }
 
-/// Neumorphic Category Badge
+/// iOS Minimalist Category Badge
 class CategoryBadge extends StatelessWidget {
   final String category;
   final double? fontSize;
@@ -178,54 +189,54 @@ class CategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categoryLower = category.toLowerCase();
-    String emoji;
-    Color categoryColor;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    switch (categoryLower) {
+    final categoryColor = AppColors.getCategoryColor(category);
+
+    String emoji;
+    switch (category.toLowerCase()) {
       case 'hardware':
         emoji = '💻';
-        categoryColor = AppColors.categoryHardware;
         break;
       case 'software':
         emoji = '🔧';
-        categoryColor = AppColors.categorySoftware;
         break;
       case 'network':
         emoji = '🌐';
-        categoryColor = AppColors.categoryNetwork;
         break;
       default:
         emoji = '📋';
-        categoryColor = AppColors.categoryOther;
     }
 
     return Container(
       padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: AppSizes.paddingMedium,
-            vertical: AppSizes.paddingSmall,
+          const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
           ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        boxShadow: NeuShadow.raised,
+        color: categoryColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusBadge),
+        border: Border.all(
+          color: categoryColor.withValues(alpha: 0.3),
+          width: AppSpacing.borderWidth,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             emoji,
-            style: TextStyle(fontSize: fontSize ?? AppSizes.fontMedium),
+            style: TextStyle(fontSize: fontSize ?? 14),
           ),
-          SizedBox(width: AppSizes.marginSmall),
+          AppSpacing.hxs,
           Text(
             category,
-            style: TextStyle(
+            style: (isDark ? AppTextStyles.caption2Dark : AppTextStyles.caption2Light)
+                .copyWith(
               color: categoryColor,
-              fontSize: fontSize ?? AppSizes.fontSmall,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -234,61 +245,45 @@ class CategoryBadge extends StatelessWidget {
   }
 }
 
-/// Custom Badge dengan glow effect untuk notifikasi
-class GlowBadge extends StatelessWidget {
-  final String text;
-  final Color color;
-  final IconData? icon;
+/// iOS Minimalist Notification Badge
+class NotificationBadge extends StatelessWidget {
+  final int count;
+  final Color? color;
 
-  const GlowBadge({
+  const NotificationBadge({
     super.key,
-    required this.text,
-    required this.color,
-    this.icon,
+    required this.count,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (count <= 0) return const SizedBox.shrink();
+
+    final badgeColor = color ?? AppColors.priorityHigh;
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.paddingSmall,
-        vertical: AppSizes.paddingExtraSmall,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: 2,
       ),
       decoration: BoxDecoration(
-        // FIXED: withOpacity deprecated, use withValues instead
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        boxShadow: [
-          BoxShadow(
-            // FIXED: withOpacity deprecated, use withValues instead
-            color: color.withValues(alpha: 0.3),
-            blurRadius: 8,
-            spreadRadius: 1,
-          ),
-        ],
-        border: Border.all(
-          // FIXED: withOpacity deprecated, use withValues instead
-          color: color.withValues(alpha: 0.5),
-          width: 1,
-        ),
+        color: badgeColor,
+        shape: BoxShape.circle,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: AppSizes.iconSmall, color: color),
-            SizedBox(width: AppSizes.marginSmall),
-          ],
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: AppSizes.fontSmall,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
-            ),
+      constraints: const BoxConstraints(
+        minWidth: 16,
+        minHeight: 16,
+      ),
+      child: Center(
+        child: Text(
+          count > 9 ? '9+' : '$count',
+          style: AppTextStyles.caption2Light.copyWith(
+            color: AppColors.surfaceLight,
+            fontWeight: FontWeight.w600,
+            fontSize: 9,
           ),
-        ],
+        ),
       ),
     );
   }

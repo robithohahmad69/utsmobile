@@ -14,11 +14,24 @@ dependencies:
   image_picker: ^1.1.2
   intl: ^0.19.0
   cupertino_icons: ^1.0.8
+  supabase_flutter: ^2.0.0
+  google_fonts: ^6.1.0
+  fl_chart: ^0.66.0
+
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app_icon.png"
+  remove_alpha_ios: true
+  adaptive_icon_background: "#007AFF"
+  adaptive_icon_foreground: "assets/images/app_icon.png"
 
 flutter:
   uses-material-design: true

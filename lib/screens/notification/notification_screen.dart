@@ -1,9 +1,15 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants.dart';
 import '../../../models/notification_model.dart';
 import '../../../providers/notification_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../widgets/ios/ios_card.dart';
 
+/// iOS Minimalist Notification Screen
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -15,7 +21,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
-    _loadNotifications();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadNotifications();
+    });
   }
 
   Future<void> _loadNotifications() async {
@@ -31,95 +39,103 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Future<void> _markAllAsRead() async {
     await context.read<NotificationProvider>().markAllAsRead();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Semua notifikasi ditandai sebagai dibaca'),
-          backgroundColor: AppColors.success,
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      showCupertinoDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusDialog),
+            side: BorderSide(
+              color: isDark
+                  ? AppColors.surface3Dark
+                  : AppColors.surface3Light,
+              width: AppSpacing.borderWidth,
+            ),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                CupertinoIcons.checkmark_circle,
+                color: AppColors.statusClosed,
+                size: AppSpacing.iconLarge,
+              ),
+              AppSpacing.hmd,
+              Text(
+                'Done',
+                style: isDark
+                    ? AppTextStyles.headlineDark
+                    : AppTextStyles.headlineLight,
+              ),
+            ],
+          ),
+          content: Text(
+            'All notifications marked as read',
+            style: isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
         ),
       );
     }
   }
 
-  Future<void> _clearAll() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Hapus Semua Notifikasi'),
-        content: Text('Apakah Anda yakin ingin menghapus semua notifikasi?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-            ),
-            child: Text('Hapus'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await context.read<NotificationProvider>().clearAll();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Semua notifikasi dihapus'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final themeProvider = context.watch<ThemeProvider>();
+    final notificationProvider = context.watch<NotificationProvider>();
+    final isDark = themeProvider.isDark;
 
     return Scaffold(
+      backgroundColor: isDark
+          ? AppColors.backgroundDark
+          : AppColors.backgroundLight,
       appBar: AppBar(
-        title: Text(AppStrings.notifications),
+        elevation: 0,
+        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        title: Text(
+          'Notifications',
+          style: isDark ? AppTextStyles.headlineDark : AppTextStyles.headlineLight,
+        ),
         actions: [
-          IconButton(
-            icon: Icon(Icons.mark_email_read_outlined),
-            onPressed: _markAllAsRead,
-            tooltip: 'Tandai semua dibaca',
-          ),
-          IconButton(
-            icon: Icon(Icons.delete_outline),
-            onPressed: _clearAll,
-            tooltip: 'Hapus semua',
-          ),
+          if (notificationProvider.unreadCount > 0)
+            TextButton(
+              onPressed: _markAllAsRead,
+              child: const Text('Mark all read'),
+            ),
         ],
       ),
       body: Consumer<NotificationProvider>(
-        builder: (context, notificationProvider, _) {
-          final notifications = notificationProvider.notifications;
-
-          if (notificationProvider.isLoading) {
-            return Center(
-              child: CircularProgressIndicator(),
-            );
+        builder: (context, provider, _) {
+          if (provider.isLoading && provider.notifications.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
           }
 
-          if (notifications.isEmpty) {
+          if (provider.notifications.isEmpty) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.notifications_none_outlined,
+                    CupertinoIcons.bell,
                     size: 64,
-                    color: theme.colorScheme.onSurface.withOpacity(0.3),
+                    color: isDark
+                        ? AppColors.textTertiaryDark
+                        : AppColors.textTertiaryLight,
                   ),
-                  SizedBox(height: AppSizes.marginMedium),
+                  AppSpacing.vlg,
                   Text(
-                    AppStrings.noNotifications,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    'No notifications',
+                    style: (isDark
+                            ? AppTextStyles.bodyDark
+                            : AppTextStyles.bodyLight)
+                        .copyWith(
+                      color: isDark
+                          ? AppColors.textSecondaryDark
+                          : AppColors.textSecondaryLight,
                     ),
                   ),
                 ],
@@ -128,16 +144,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
           }
 
           return RefreshIndicator(
-            onRefresh: _loadNotifications,
-            child: ListView.builder(
-              padding: EdgeInsets.all(AppSizes.paddingMedium),
-              itemCount: notifications.length,
+            onRefresh: () => provider.refresh(),
+            color: AppColors.statusOpen,
+            child: ListView.separated(
+              padding: AppSpacing.screenPadding,
+              itemCount: provider.notifications.length,
+              separatorBuilder: (_, __) => AppSpacing.vmd,
               itemBuilder: (context, index) {
-                final notification = notifications[index];
-                return _NotificationTile(
-                  notification: notification,
-                  onTap: () => _markAsRead(notification),
-                );
+                final notification = provider.notifications[index];
+                return _buildNotificationTile(notification, isDark);
               },
             ),
           );
@@ -145,131 +160,204 @@ class _NotificationScreenState extends State<NotificationScreen> {
       ),
     );
   }
-}
 
-class _NotificationTile extends StatelessWidget {
-  final NotificationModel notification;
-  final VoidCallback onTap;
+  Widget _buildNotificationTile(NotificationModel notification, bool isDark) {
+    final isUnread = !notification.isRead;
 
-  const _NotificationTile({
-    required this.notification,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      margin: EdgeInsets.only(bottom: AppSizes.marginMedium),
-      decoration: BoxDecoration(
-        color: notification.isRead
-            ? theme.colorScheme.surface
-            : theme.colorScheme.primary.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-        border: Border.all(
-          color: notification.isRead
-              ? theme.colorScheme.outline
-              : theme.colorScheme.primary.withOpacity(0.3),
-          width: notification.isRead ? 1 : 2,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-        child: Padding(
-          padding: EdgeInsets.all(AppSizes.paddingMedium),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: _getNotificationColor(notification).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-                ),
-                child: Center(
-                  child: Text(
-                    notification.icon,
-                    style: TextStyle(fontSize: 24),
-                  ),
+    return IosCard(
+      onTap: () => _markAsRead(notification),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Icon container dengan emoji presisi
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: isUnread
+                  ? _getNotificationColor(notification.type).withValues(alpha: 0.1)
+                  : (isDark
+                      ? AppColors.surface1Dark
+                      : AppColors.surface1Light),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isUnread
+                    ? _getNotificationColor(notification.type).withValues(alpha: 0.3)
+                    : (isDark
+                        ? AppColors.surface3Dark
+                        : AppColors.surface3Light),
+                width: AppSpacing.borderWidth,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                notification.icon,
+                style: TextStyle(
+                  fontSize: 22,
                 ),
               ),
-              SizedBox(width: AppSizes.marginMedium),
-
-              // Content
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          AppSpacing.hlg,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Title dengan badge untuk ticket notifications
+                Row(
                   children: [
-                    Text(
-                      notification.title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight:
-                            notification.isRead ? FontWeight.normal : FontWeight.bold,
+                    Expanded(
+                      child: Text(
+                        notification.title,
+                        style: (isUnread
+                                ? AppTextStyles.bodyMediumDark
+                                : AppTextStyles.bodyMediumDark)
+                            .copyWith(
+                          color: isUnread
+                              ? _getNotificationColor(notification.type)
+                              : (isDark
+                                  ? AppColors.textPrimaryDark
+                                  : AppColors.textPrimaryLight),
+                          fontWeight: isUnread ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    SizedBox(height: AppSizes.marginSmall),
-                    Text(
-                      notification.message,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    if (notification.isTicketRelated)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getNotificationColor(notification.type).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+                          border: Border.all(
+                            color: _getNotificationColor(notification.type).withValues(alpha: 0.3),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          'Tiket',
+                          style: AppTextStyles.caption2Light.copyWith(
+                            color: _getNotificationColor(notification.type),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    SizedBox(height: AppSizes.marginSmall),
-                    Text(
-                      notification.timeAgo,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.5),
-                      ),
-                    ),
                   ],
                 ),
-              ),
-
-              // Unread indicator
-              if (!notification.isRead)
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    shape: BoxShape.circle,
+                AppSpacing.vxs,
+                // Message
+                Text(
+                  notification.message,
+                  style: (isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight)
+                      .copyWith(
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
+                    fontSize: 13,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-            ],
+                AppSpacing.vsm,
+                // Time dengan lebih presisi
+                Row(
+                  children: [
+                    Icon(
+                      CupertinoIcons.clock,
+                      size: 12,
+                      color: isDark
+                          ? AppColors.textTertiaryDark
+                          : AppColors.textTertiaryLight,
+                    ),
+                    AppSpacing.hxs,
+                    Text(
+                      notification.timeAgo,
+                      style: (isDark
+                              ? AppTextStyles.caption2Dark
+                              : AppTextStyles.caption2Light)
+                          .copyWith(
+                        color: isDark
+                            ? AppColors.textTertiaryDark
+                            : AppColors.textTertiaryLight,
+                        fontSize: 11,
+                      ),
+                    ),
+                    if (notification.isToday) ...[
+                      AppSpacing.hsm,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.statusOpen.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+                        ),
+                        child: Text(
+                          'Today',
+                          style: AppTextStyles.caption2Light.copyWith(
+                            color: AppColors.statusOpen,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+          AppSpacing.hsm,
+          // Unread indicator lebih presisi
+          if (isUnread)
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: _getNotificationColor(notification.type),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark
+                      ? AppColors.surfaceDark
+                      : AppColors.surfaceLight,
+                  width: 2,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  Color _getNotificationColor(NotificationModel notification) {
-    switch (notification.type) {
+  Color _getNotificationColor(String type) {
+    switch (type.toLowerCase()) {
       case 'ticket_created':
-        return AppColors.info;
-      case 'ticket_updated':
-        return AppColors.warning;
+        return AppColors.statusOpen; // Blue
       case 'ticket_assigned':
-        return const Color(0xFF8B5CF6);
+        return const Color(0xFF8B5CF6); // Purple
+      case 'ticket_progress':
+      case 'ticket_updated':
+        return AppColors.statusInProgress; // Orange
+      case 'comment_added':
       case 'ticket_comment':
-        return AppColors.success;
-      case 'ticket_resolved':
-        return AppColors.success;
+        return AppColors.statusClosed; // Green
       case 'ticket_closed':
-        // FIXED: grey590 removed, use textSecondary instead
-        return AppColors.textSecondary;
+      case 'ticket_resolved': // Legacy support, maps to closed
+        return const Color(0xFF34C759); // Green
+      case 'system':
+        return const Color(0xFF6B7280); // Gray
       case 'maintenance':
-        return AppColors.error;
+        return AppColors.priorityHigh; // Red
       case 'announcement':
-        return AppColors.info;
+        return AppColors.statusOpen; // Blue
       default:
-        // FIXED: grey590 removed, use textSecondary instead
-        return AppColors.textSecondary;
+        return const Color(0xFF6B7280); // Gray
     }
   }
 }

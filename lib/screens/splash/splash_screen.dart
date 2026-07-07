@@ -1,10 +1,13 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/app_router.dart';
-import '../../../core/constants.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/auth_provider.dart';
 
-/// Neumorphic Splash Screen
+/// iOS Minimalist Splash Screen
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -24,20 +27,20 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1200),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animationController,
-        curve: Curves.easeInOut,
+        curve: Curves.easeOut,
       ),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
+    _scaleAnimation = Tween<double>(begin: 0.9, end: 1.0).animate(
       CurvedAnimation(
         parent: _animationController,
-        curve: Curves.elasticOut,
+        curve: Curves.easeOut,
       ),
     );
 
@@ -60,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen>
     final authProvider = context.read<AuthProvider>();
 
     if (authProvider.isLoggedIn) {
-      AppRouter.navigateToMain(context); // Navigate ke main screen dengan bottom nav
+      AppRouter.navigateToMain(context);
     } else {
       AppRouter.navigateToLogin(context);
     }
@@ -69,85 +72,58 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.primaryAccent,
-              AppColors.secondaryAccent,
-            ],
-          ),
-        ),
-        child: Center(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: ScaleTransition(
-              scale: _scaleAnimation,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Logo Icon dengan neumorphic style
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.shadowDark.withOpacity(0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.support_agent_outlined,
-                      size: 60,
-                      color: AppColors.primaryAccent,
+      backgroundColor: AppColors.backgroundLight,
+      body: Center(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: ScaleTransition(
+            scale: _scaleAnimation,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Logo
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+                    border: Border.all(
+                      color: AppColors.surface3Light,
+                      width: AppSpacing.borderWidth,
                     ),
                   ),
-                  SizedBox(height: AppSizes.marginLarge),
+                  child: Icon(
+                    CupertinoIcons.checkmark_shield_fill,
+                    size: 50,
+                    color: AppColors.primaryLight,
+                  ),
+                ),
+                AppSpacing.vxl,
 
-                  // App Name
-                  Text(
-                    AppStrings.appFullName,
-                    style: TextStyle(
-                      fontSize: AppSizes.fontXXXLarge,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                      letterSpacing: 1.5,
-                      fontFamily: 'Poppins',
-                    ),
+                // App Name
+                Text(
+                  'Helpdesk Apps',
+                  style: AppTextStyles.title1Light.copyWith(
+                    color: AppColors.textPrimaryLight,
                   ),
-                  SizedBox(height: AppSizes.marginMedium),
+                ),
+                AppSpacing.vmd,
 
-                  // Tagline
-                  Text(
-                    'E-Ticketing Helpdesk System',
-                    style: TextStyle(
-                      fontSize: AppSizes.fontMedium,
-                      color: AppColors.textPrimary.withOpacity(0.9),
-                      letterSpacing: 1.0,
-                      fontFamily: 'Poppins',
-                    ),
+                // Tagline
+                Text(
+                  'E-Ticketing System',
+                  style: AppTextStyles.bodyLight.copyWith(
+                    color: AppColors.textSecondaryLight,
                   ),
-                  SizedBox(height: AppSizes.marginXLarge),
+                ),
+                AppSpacing.vxl,
 
-                  // Loading Indicator
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.textPrimary),
-                    ),
-                  ),
-                ],
-              ),
+                // Loading Indicator
+                CupertinoActivityIndicator(
+                  color: AppColors.primaryLight,
+                ),
+              ],
             ),
           ),
         ),

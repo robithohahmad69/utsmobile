@@ -1,12 +1,19 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/app_router.dart';
-import '../../../core/constants.dart';
 import '../../../providers/ticket_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../widgets/ios/ios_card.dart';
+import '../../../widgets/ios/ios_input.dart';
+import '../../../widgets/ios/ios_button.dart';
+import '../../../widgets/ios/ios_badge.dart';
 import '../../../widgets/ticket_card.dart';
-import '../../../widgets/custom_text_field.dart';
-import '../../../widgets/status_badge.dart';
 
+/// iOS Minimalist Ticket List Screen
 class TicketListScreen extends StatefulWidget {
   const TicketListScreen({super.key});
 
@@ -16,6 +23,24 @@ class TicketListScreen extends StatefulWidget {
 
 class _TicketListScreenState extends State<TicketListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  String _selectedFilter = 'All';
+
+  String _getListTitle(TicketProvider ticketProvider) {
+    if (ticketProvider.isUser) {
+      return 'My Tickets';
+    } else if (ticketProvider.isHelpdesk) {
+      return 'Assigned Tickets';
+    } else {
+      return 'All Tickets (Admin)';
+    }
+  }
+
+  final List<Map<String, dynamic>> _filters = [
+    {'value': 'All', 'label': 'All', 'icon': CupertinoIcons.square_list},
+    {'value': 'Open', 'label': 'Open', 'icon': CupertinoIcons.circle},
+    {'value': 'In Progress', 'label': 'In Progress', 'icon': CupertinoIcons.clock},
+    {'value': 'Closed', 'label': 'Closed', 'icon': CupertinoIcons.xmark_circle},
+  ];
 
   @override
   void dispose() {
@@ -23,24 +48,117 @@ class _TicketListScreenState extends State<TicketListScreen> {
     super.dispose();
   }
 
-  void _showFilterDialog() {
-    showDialog(
+  void _applyFilter(String filter) {
+    setState(() {
+      _selectedFilter = filter;
+    });
+    if (filter == 'All') {
+      context.read<TicketProvider>().clearFilters();
+    } else {
+      context.read<TicketProvider>().filterByStatus(filter);
+    }
+  }
+
+  void _showFilterSheet(bool isDark) {
+    showCupertinoModalPopup(
       context: context,
-      builder: (context) => _FilterDialog(),
+      builder: (context) => Container(
+        padding: AppSpacing.xlPadding,
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSpacing.radiusDialog),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Filter by Status',
+                    style: isDark
+                        ? AppTextStyles.headlineDark
+                        : AppTextStyles.headlineLight,
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _selectedFilter = 'All');
+                      context.read<TicketProvider>().clearFilters();
+                      Navigator.pop(context);
+                    },
+                    child: const Text('Clear'),
+                  ),
+                ],
+              ),
+              AppSpacing.vlg,
+              ..._filters.map((filter) {
+                return Padding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.md),
+                  child: IosCard(
+                    onTap: () {
+                      _applyFilter(filter['value'] as String);
+                      Navigator.pop(context);
+                    },
+                    child: Row(
+                      children: [
+                        Icon(
+                          filter['icon'] as IconData,
+                          size: AppSpacing.iconMedium,
+                          color: _selectedFilter == filter['value']
+                              ? AppColors.statusOpen
+                              : (isDark
+                                  ? AppColors.textSecondaryDark
+                                  : AppColors.textSecondaryLight),
+                        ),
+                        AppSpacing.hlg,
+                        Text(
+                          filter['label'] as String,
+                          style: isDark
+                              ? AppTextStyles.bodyDark
+                              : AppTextStyles.bodyLight,
+                        ),
+                        const Spacer(),
+                        if (_selectedFilter == filter['value'])
+                          Icon(
+                            CupertinoIcons.checkmark,
+                            size: AppSpacing.iconMedium,
+                            color: AppColors.statusOpen,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final themeProvider = context.watch<ThemeProvider>();
+    final ticketProvider = context.watch<TicketProvider>();
+    final isDark = themeProvider.isDark;
 
     return Scaffold(
+      backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
       appBar: AppBar(
-        title: Text(AppStrings.myTickets),
+        elevation: 0,
+        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        title: Text(
+          _getListTitle(ticketProvider),
+          style: isDark ? AppTextStyles.headlineDark : AppTextStyles.headlineLight,
+        ),
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list),
-            onPressed: _showFilterDialog,
+            icon: const Icon(CupertinoIcons.slider_horizontal_3),
+            onPressed: () => _showFilterSheet(isDark),
           ),
         ],
       ),
@@ -48,63 +166,69 @@ class _TicketListScreenState extends State<TicketListScreen> {
         children: [
           // Search Bar
           Padding(
-            padding: EdgeInsets.all(AppSizes.paddingMedium),
-            child: SearchTextField(
+            padding: AppSpacing.screenPadding,
+            child: IosSearchInput(
+              hint: 'Search tickets...',
               controller: _searchController,
-              hint: 'Cari tiket...',
-              onChanged: (query) {
-                context.read<TicketProvider>().searchTickets(query);
+              onChanged: (value) {
+                context.read<TicketProvider>().searchTickets(value);
               },
             ),
           ),
 
           // Filter Chips
-          Consumer<TicketProvider>(
-            builder: (context, ticketProvider, _) {
-              return Container(
-                padding: EdgeInsets.symmetric(horizontal: AppSizes.paddingMedium),
-                height: 50,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _FilterChip(
-                      label: 'All',
-                      isSelected: ticketProvider.tickets.length ==
-                          ticketProvider.allTickets.length,
-                      onTap: () => ticketProvider.clearFilters(),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _filters.map((filter) {
+                  final isSelected = _selectedFilter == filter['value'];
+                  return Padding(
+                    padding: EdgeInsets.only(right: AppSpacing.sm),
+                    child: FilterChip(
+                      label: Text(filter['label'] as String),
+                      selected: isSelected,
+                      onSelected: (_) => _applyFilter(filter['value'] as String),
+                      selectedColor: AppColors.statusOpen.withValues(alpha: 0.2),
+                      checkmarkColor: AppColors.statusOpen,
+                      labelStyle: (isDark
+                              ? AppTextStyles.bodyMediumDark
+                              : AppTextStyles.bodyMediumLight)
+                          .copyWith(
+                        color: isSelected
+                            ? AppColors.statusOpen
+                            : (isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondaryLight),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusBadge),
+                        side: BorderSide(
+                          color: isSelected
+                              ? AppColors.statusOpen
+                              : (isDark
+                                  ? AppColors.surface3Dark
+                                  : AppColors.surface3Light),
+                          width: AppSpacing.borderWidth,
+                        ),
+                      ),
                     ),
-                    SizedBox(width: AppSizes.marginSmall),
-                    _FilterChip(
-                      label: AppStrings.open,
-                      isSelected: false, // You can track selected filter in provider
-                      onTap: () => ticketProvider.filterByStatus('Open'),
-                    ),
-                    SizedBox(width: AppSizes.marginSmall),
-                    _FilterChip(
-                      label: 'In Progress',
-                      isSelected: false,
-                      onTap: () => ticketProvider.filterByStatus('In Progress'),
-                    ),
-                    SizedBox(width: AppSizes.marginSmall),
-                    _FilterChip(
-                      label: AppStrings.resolved,
-                      isSelected: false,
-                      onTap: () => ticketProvider.filterByStatus('Resolved'),
-                    ),
-                  ],
-                ),
-              );
-            },
+                  );
+                }).toList(),
+              ),
+            ),
           ),
+
+          AppSpacing.vmd,
 
           // Tickets List
           Expanded(
             child: Consumer<TicketProvider>(
               builder: (context, ticketProvider, _) {
-                if (ticketProvider.isLoading) {
-                  return Center(
-                    child: CircularProgressIndicator(),
-                  );
+                if (ticketProvider.isLoading &&
+                    ticketProvider.tickets.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 if (ticketProvider.tickets.isEmpty) {
@@ -113,15 +237,22 @@ class _TicketListScreenState extends State<TicketListScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.search_off,
+                          CupertinoIcons.ticket,
                           size: 64,
-                          color: theme.colorScheme.onSurface.withOpacity(0.3),
+                          color: isDark
+                              ? AppColors.textTertiaryDark
+                              : AppColors.textTertiaryLight,
                         ),
-                        SizedBox(height: AppSizes.marginMedium),
+                        AppSpacing.vlg,
                         Text(
-                          'Tidak ada tiket ditemukan',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                          'No tickets found',
+                          style: (isDark
+                                  ? AppTextStyles.bodyDark
+                                  : AppTextStyles.bodyLight)
+                              .copyWith(
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondaryLight,
                           ),
                         ),
                       ],
@@ -130,21 +261,22 @@ class _TicketListScreenState extends State<TicketListScreen> {
                 }
 
                 return RefreshIndicator(
-                  onRefresh: ticketProvider.refreshTickets,
-                  child: ListView.builder(
-                    padding: EdgeInsets.all(AppSizes.paddingMedium),
+                  onRefresh: () => ticketProvider.refreshTickets(),
+                  color: AppColors.statusOpen,
+                  child: ListView.separated(
+                    padding: AppSpacing.screenPadding,
                     itemCount: ticketProvider.tickets.length,
+                    separatorBuilder: (_, __) => AppSpacing.vmd,
                     itemBuilder: (context, index) {
                       final ticket = ticketProvider.tickets[index];
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: AppSizes.marginMedium),
-                        child: TicketCard(
-                          ticket: ticket,
-                          onTap: () => AppRouter.navigateToTicketDetail(
+                      return TicketListTile(
+                        ticket: ticket,
+                        onTap: () {
+                          AppRouter.navigateToTicketDetail(
                             context,
                             ticketId: ticket.id,
-                          ),
-                        ),
+                          );
+                        },
                       );
                     },
                   ),
@@ -154,166 +286,36 @@ class _TicketListScreenState extends State<TicketListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => AppRouter.navigateToCreateTicket(context),
-        child: Icon(Icons.add),
-      ),
+      floatingActionButton: _buildFab(isDark),
     );
   }
-}
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return FilterChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (_) => onTap(),
-      backgroundColor: theme.colorScheme.surface,
-      selectedColor: theme.colorScheme.primary.withOpacity(0.2),
-      checkmarkColor: theme.colorScheme.primary,
-      labelStyle: TextStyle(
-        color: isSelected
-            ? theme.colorScheme.primary
-            : theme.colorScheme.onSurface.withOpacity(0.7),
-        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-      ),
-    );
-  }
-}
-
-class _FilterDialog extends StatefulWidget {
-  @override
-  State<_FilterDialog> createState() => _FilterDialogState();
-}
-
-class _FilterDialogState extends State<_FilterDialog> {
-  String _selectedStatus = 'All';
-  String _selectedPriority = 'All';
-  String _selectedCategory = 'All';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return AlertDialog(
-      title: Text('Filter Tiket'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Status Filter
-          Text(
-            'Status',
-            style: theme.textTheme.titleSmall,
-          ),
-          SizedBox(height: AppSizes.marginSmall),
-          Wrap(
-            spacing: AppSizes.marginSmall,
-            runSpacing: AppSizes.marginSmall,
-            children: [
-              'All', 'Open', 'In Progress', 'Resolved', 'Closed'
-            ].map((status) {
-              return ChoiceChip(
-                label: Text(status),
-                selected: _selectedStatus == status,
-                onSelected: (selected) {
-                  setState(() {
-                    _selectedStatus = status;
-                  });
-                },
-              );
-            }).toList(),
-          ),
-          SizedBox(height: AppSizes.marginMedium),
-
-          // Priority Filter
-          Text(
-            'Prioritas',
-            style: theme.textTheme.titleSmall,
-          ),
-          SizedBox(height: AppSizes.marginSmall),
-          Wrap(
-            spacing: AppSizes.marginSmall,
-            runSpacing: AppSizes.marginSmall,
-            children: [
-              'All', 'Low', 'Medium', 'High', 'Urgent'
-            ].map((priority) {
-              return ChoiceChip(
-                label: Text(priority),
-                selected: _selectedPriority == priority,
-                onSelected: (selected) {
-                  setState(() {
-                    _selectedPriority = priority;
-                  });
-                },
-              );
-            }).toList(),
-          ),
-          SizedBox(height: AppSizes.marginMedium),
-
-          // Category Filter
-          Text(
-            'Kategori',
-            style: theme.textTheme.titleSmall,
-          ),
-          SizedBox(height: AppSizes.marginSmall),
-          Wrap(
-            spacing: AppSizes.marginSmall,
-            runSpacing: AppSizes.marginSmall,
-            children: [
-              'All', 'Hardware', 'Software', 'Network', 'Other'
-            ].map((category) {
-              return ChoiceChip(
-                label: Text(category),
-                selected: _selectedCategory == category,
-                onSelected: (selected) {
-                  setState(() {
-                    _selectedCategory = category;
-                  });
-                },
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            context.read<TicketProvider>().clearFilters();
-            Navigator.pop(context);
-          },
-          child: Text('Reset'),
+  Widget _buildFab(bool isDark) {
+    return Container(
+      width: AppSpacing.buttonMinHeight,
+      height: AppSpacing.buttonMinHeight,
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.primaryDark : AppColors.primaryLight,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: isDark
+              ? AppColors.surface3Dark
+              : AppColors.surface3Light,
+          width: AppSpacing.borderWidth,
         ),
-        ElevatedButton(
-          onPressed: () {
-            final ticketProvider = context.read<TicketProvider>();
-            if (_selectedStatus != 'All') {
-              ticketProvider.filterByStatus(_selectedStatus);
-            }
-            if (_selectedPriority != 'All') {
-              ticketProvider.filterByPriority(_selectedPriority);
-            }
-            if (_selectedCategory != 'All') {
-              ticketProvider.filterByCategory(_selectedCategory);
-            }
-            Navigator.pop(context);
-          },
-          child: Text('Terapkan'),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => AppRouter.navigateToCreateTicket(context),
+          customBorder: const CircleBorder(),
+          child: Icon(
+            Icons.add,
+            color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+            size: AppSpacing.iconMedium,
+          ),
         ),
-      ],
+      ),
     );
   }
 }

@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/app_router.dart';
-import '../../../core/constants.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../widgets/ios/ios_card.dart';
+import '../../../widgets/ios/ios_button.dart';
+import '../../../widgets/ios/ios_input.dart';
 
+/// iOS Minimalist Register Screen
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -13,19 +20,22 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _departmentController = TextEditingController();
+  final _positionController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _departmentController.dispose();
+    _positionController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -34,249 +44,296 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final authProvider = context.read<AuthProvider>();
+    setState(() => _isLoading = true);
 
+    final authProvider = context.read<AuthProvider>();
     final success = await authProvider.register(
-      _nameController.text.trim(),
-      _emailController.text.trim(),
-      _phoneController.text.trim(),
-      _passwordController.text,
-      _confirmPasswordController.text,
+      fullName: _fullNameController.text.trim(),
+      email: _emailController.text.trim(),
+      phone: _phoneController.text.trim(),
+      department: _departmentController.text.trim(),
+      position: _positionController.text.trim(),
+      password: _passwordController.text,
+      confirmPassword: _confirmPasswordController.text,
     );
 
+    setState(() => _isLoading = false);
+
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.registerSuccess),
-          backgroundColor: AppColors.success,
-        ),
-      );
-      // FIXED: Use navigateToMain instead of deprecated navigateToDashboard
       AppRouter.navigateToMain(context);
-    } else if (mounted && authProvider.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authProvider.errorMessage!),
-          backgroundColor: AppColors.error,
-        ),
-      );
+    } else if (mounted) {
+      _showErrorDialog();
     }
+  }
+
+  void _showErrorDialog() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final authProvider = context.read<AuthProvider>();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Registration Failed',
+          style: isDark ? AppTextStyles.headlineDark : AppTextStyles.headlineLight,
+        ),
+        content: Text(
+          authProvider.errorMessage ?? 'An error occurred',
+          style: isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final themeProvider = context.watch<ThemeProvider>();
+    final authProvider = context.watch<AuthProvider>();
+    final isDark = themeProvider.isDark;
 
     return Scaffold(
+      backgroundColor: isDark
+          ? AppColors.backgroundDark
+          : AppColors.backgroundLight,
       appBar: AppBar(
-        title: Text(AppStrings.register),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+        elevation: 0,
+        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        title: Text(
+          'Create Account',
+          style: isDark ? AppTextStyles.headlineDark : AppTextStyles.headlineLight,
         ),
       ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(AppSizes.paddingLarge),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Title
-                    Text(
-                      'Buat Akun Baru',
-                      style: theme.textTheme.displaySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: AppSizes.marginMedium),
-                    Text(
-                      'Silakan lengkapi data diri Anda',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: AppSizes.marginXLarge),
+            padding: AppSpacing.screenPadding,
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Icon
+                  Icon(
+                    Icons.person_add_rounded,
+                    size: 64,
+                    color: isDark
+                        ? AppColors.primaryDark
+                        : AppColors.primaryLight,
+                  ),
+                  AppSpacing.vxxl,
 
-                    // Full Name Field
-                    TextFormField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.fullName,
-                        hintText: 'Budi Santoso',
-                        prefixIcon: Icon(Icons.person_outlined),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return AppStrings.required;
-                        }
-                        if (value.length < 3) {
-                          return 'Nama minimal 3 karakter';
-                        }
-                        return null;
-                      },
+                  Text(
+                    'Sign Up',
+                    style: isDark
+                        ? AppTextStyles.largeTitleDark
+                        : AppTextStyles.largeTitleLight,
+                    textAlign: TextAlign.center,
+                  ),
+                  AppSpacing.vsm,
+                  Text(
+                    'Create your account to get started',
+                    style: (isDark
+                            ? AppTextStyles.bodyDark
+                            : AppTextStyles.bodyLight)
+                        .copyWith(
+                      color: isDark
+                          ? AppColors.textSecondaryDark
+                          : AppColors.textSecondaryLight,
                     ),
-                    SizedBox(height: AppSizes.marginMedium),
+                    textAlign: TextAlign.center,
+                  ),
+                  AppSpacing.vxxl,
 
-                    // Email Field
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.email,
-                        hintText: 'masukkan@email.com',
-                        prefixIcon: Icon(Icons.email_outlined),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return AppStrings.required;
-                        }
-                        if (!value.contains('@')) {
-                          return AppStrings.emailInvalid;
-                        }
-                        return null;
-                      },
-                    ),
-                    SizedBox(height: AppSizes.marginMedium),
+                  // Form Fields
+                  IosInput(
+                    label: 'Full Name',
+                    hint: 'Enter your full name',
+                    controller: _fullNameController,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Full name is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  AppSpacing.vmd,
 
-                    // Phone Field
-                    TextFormField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.phone,
-                        hintText: '081234567890',
-                        prefixIcon: Icon(Icons.phone_outlined),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return AppStrings.required;
-                        }
-                        if (value.length < 10) {
-                          return 'Nomor telepon minimal 10 digit';
-                        }
-                        return null;
-                      },
-                    ),
-                    SizedBox(height: AppSizes.marginMedium),
+                  IosInput(
+                    label: 'Email',
+                    hint: 'Enter your email',
+                    controller: _emailController,
+                    type: IosInputType.email,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Email is required';
+                      }
+                      if (!value.contains('@')) {
+                        return 'Enter a valid email';
+                      }
+                      return null;
+                    },
+                  ),
+                  AppSpacing.vmd,
 
-                    // Password Field
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.password,
-                        hintText: '••••••••',
-                        prefixIcon: Icon(Icons.lock_outlined),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
+                  IosInput(
+                    label: 'Phone',
+                    hint: 'Enter your phone number',
+                    controller: _phoneController,
+                    type: IosInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Phone number is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  AppSpacing.vmd,
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: IosInput(
+                          label: 'Department',
+                          hint: 'Department',
+                          controller: _departmentController,
+                          textInputAction: TextInputAction.next,
                         ),
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return AppStrings.required;
-                        }
-                        if (value.length < 6) {
-                          return AppStrings.passwordTooShort;
-                        }
-                        return null;
-                      },
-                    ),
-                    SizedBox(height: AppSizes.marginMedium),
-
-                    // Confirm Password Field
-                    TextFormField(
-                      controller: _confirmPasswordController,
-                      obscureText: _obscureConfirmPassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _handleRegister(),
-                      decoration: InputDecoration(
-                        labelText: AppStrings.confirmPassword,
-                        hintText: '••••••••',
-                        prefixIcon: Icon(Icons.lock_outlined),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
-                            });
-                          },
+                      AppSpacing.hmd,
+                      Expanded(
+                        child: IosInput(
+                          label: 'Position',
+                          hint: 'Position',
+                          controller: _positionController,
+                          textInputAction: TextInputAction.next,
                         ),
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return AppStrings.required;
-                        }
-                        if (value != _passwordController.text) {
-                          return AppStrings.passwordNotMatch;
-                        }
-                        return null;
-                      },
-                    ),
-                    SizedBox(height: AppSizes.marginXLarge),
+                    ],
+                  ),
+                  AppSpacing.vmd,
 
-                    // Register Button
-                    Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return ElevatedButton(
-                          onPressed:
-                              authProvider.isLoading ? null : _handleRegister,
-                          style: ElevatedButton.styleFrom(
-                            padding: EdgeInsets.symmetric(
-                              vertical: AppSizes.paddingMedium,
+                  IosInput(
+                    label: 'Password',
+                    hint: 'Create a password',
+                    controller: _passwordController,
+                    type: IosInputType.password,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Password is required';
+                      }
+                      if (value.length < 6) {
+                        return 'Password must be at least 6 characters';
+                      }
+                      return null;
+                    },
+                  ),
+                  AppSpacing.vmd,
+
+                  IosInput(
+                    label: 'Confirm Password',
+                    hint: 'Confirm your password',
+                    controller: _confirmPasswordController,
+                    type: IosInputType.password,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _handleRegister(),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please confirm your password';
+                      }
+                      if (value != _passwordController.text) {
+                        return 'Passwords do not match';
+                      }
+                      return null;
+                    },
+                  ),
+                  AppSpacing.vlg,
+
+                  // Error Message
+                  if (authProvider.errorMessage != null) ...[
+                    Container(
+                      padding: AppSpacing.inputPadding,
+                      decoration: BoxDecoration(
+                        color: AppColors.priorityHigh.withValues(alpha: 0.1),
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusInput),
+                        border: Border.all(
+                          color: AppColors.priorityHigh,
+                          width: AppSpacing.borderWidth,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: AppSpacing.iconMedium,
+                            color: AppColors.priorityHigh,
+                          ),
+                          AppSpacing.hsm,
+                          Expanded(
+                            child: Text(
+                              authProvider.errorMessage!,
+                              style: (isDark
+                                      ? AppTextStyles.bodyDark
+                                      : AppTextStyles.bodyLight)
+                                  .copyWith(color: AppColors.priorityHigh),
                             ),
                           ),
-                          child: authProvider.isLoading
-                              ? SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(AppStrings.register),
-                        );
-                      },
+                        ],
+                      ),
                     ),
-                    SizedBox(height: AppSizes.marginMedium),
-
-                    // Login Link
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(AppStrings.hasAccount),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(AppStrings.signIn),
-                        ),
-                      ],
-                    ),
+                    AppSpacing.vlg,
                   ],
-                ),
+
+                  // Register Button
+                  IosButton(
+                    text: 'Create Account',
+                    onPressed: _handleRegister,
+                    type: IosButtonType.primary,
+                    fullWidth: true,
+                    isLoading: _isLoading,
+                    enabled: !_isLoading,
+                  ),
+                  AppSpacing.vlg,
+
+                  // Login Link
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Already have an account? ',
+                        style: (isDark
+                                ? AppTextStyles.bodyDark
+                                : AppTextStyles.bodyLight)
+                            .copyWith(
+                          color: isDark
+                              ? AppColors.textSecondaryDark
+                              : AppColors.textSecondaryLight,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => AppRouter.navigateToLogin(context),
+                        child: Text(
+                          'Sign In',
+                          style: (isDark
+                                  ? AppTextStyles.bodyMediumDark
+                                  : AppTextStyles.bodyMediumLight)
+                              .copyWith(color: AppColors.statusOpen),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

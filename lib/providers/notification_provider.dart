@@ -1,146 +1,163 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/notification_model.dart';
-import '../data/dummy_data.dart';
+import '../core/supabase_config.dart';
 
 class NotificationProvider extends ChangeNotifier {
   List<NotificationModel> _notifications = [];
   bool _isLoading = false;
   String? _errorMessage;
+  RealtimeChannel? _notificationsChannel;
 
   List<NotificationModel> get notifications => _notifications;
+  List<NotificationModel> get unreadNotifications =>
+      _notifications.where((n) => !n.isRead).toList();
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-
-  // Get unread count
-  int get unreadCount => _notifications.where((n) => !n.isRead).length;
-
-  // Get recent notifications (within 24 hours)
-  List<NotificationModel> get recentNotifications =>
-      _notifications.where((n) => n.isRecent).toList();
+  int get unreadCount => unreadNotifications.length;
 
   NotificationProvider() {
     _loadNotifications();
+    _subscribeToNotifications();
   }
 
-  // Load notifications for user
+  @override
+  void dispose() {
+    _notificationsChannel?.unsubscribe();
+    super.dispose();
+  }
+
+  // Subscribe to realtime notification changes
+  void _subscribeToNotifications() {
+    final user = SupabaseConfig.client.auth.currentUser;
+    if (user == null) return;
+
+    _notificationsChannel = SupabaseConfig.client
+        .channel('public:notifications:user_id=${user.id}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'notifications',
+          callback: (payload) {
+            _loadNotifications(); // Refresh when there are changes
+          },
+        )
+        .subscribe();
+  }
+
+  // Load notifications
   Future<void> _loadNotifications() async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      // Simulate API delay
-      await Future.delayed(const Duration(milliseconds: 500));
+      final user = SupabaseConfig.client.auth.currentUser;
+      if (user == null) {
+        _notifications = [];
+        return;
+      }
 
-      // In real app, get userId from auth provider
-      // For demo, we'll use USR001 (Budi Santoso)
-      _notifications = DummyData.getNotificationsByUserId('USR001');
+      final response = await SupabaseConfig.client
+          .from('notifications')
+          .select()
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false);
 
-      // Sort by date (newest first)
-      _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      _notifications = (response as List)
+          .map((json) => NotificationModel.fromJson(json))
+          .toList();
+      notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load notifications';
+      _errorMessage = 'Failed to load notifications: ${e.toString()}';
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  // Load notifications for specific user
-  Future<void> loadNotificationsForUser(String userId) async {
-    _isLoading = true;
-    notifyListeners();
-
+  // Mark as read
+  Future<void> markAsRead(String notificationId) async {
     try {
-      // Simulate API delay
-      await Future.delayed(const Duration(milliseconds: 500));
+      await SupabaseConfig.client
+          .from('notifications')
+          .update({'is_read': true})
+          .eq('id', notificationId);
 
-      _notifications = DummyData.getNotificationsByUserId(userId);
-
-      // Sort by date (newest first)
-      _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    } catch (e) {
-      _errorMessage = 'Failed to load notifications';
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  // Mark notification as read
-  Future<bool> markAsRead(String notificationId) async {
-    try {
+      // Update local state
       final index = _notifications.indexWhere((n) => n.id == notificationId);
       if (index != -1) {
         _notifications[index] = _notifications[index].markAsRead();
         notifyListeners();
-        return true;
       }
-      return false;
     } catch (e) {
-      _errorMessage = 'Failed to mark notification as read';
-      return false;
+      _errorMessage = 'Failed to mark as read: ${e.toString()}';
     }
   }
 
-  // Mark all notifications as read
-  Future<bool> markAllAsRead() async {
+  // Mark all as read
+  Future<void> markAllAsRead() async {
     try {
-      _notifications = _notifications.map((n) => n.markAsRead()).toList();
+      final user = SupabaseConfig.client.auth.currentUser;
+      if (user == null) return;
+
+      await SupabaseConfig.client
+          .from('notifications')
+          .update({'is_read': true})
+          .eq('user_id', user.id);
+
+      // Update local state
+      for (var i = 0; i < _notifications.length; i++) {
+        _notifications[i] = _notifications[i].markAsRead();
+      }
       notifyListeners();
-      return true;
     } catch (e) {
-      _errorMessage = 'Failed to mark all notifications as read';
-      return false;
-    }
-  }
-
-  // Mark notification as unread
-  Future<bool> markAsUnread(String notificationId) async {
-    try {
-      final index = _notifications.indexWhere((n) => n.id == notificationId);
-      if (index != -1) {
-        _notifications[index] = _notifications[index].markAsUnread();
-        notifyListeners();
-        return true;
-      }
-      return false;
-    } catch (e) {
-      _errorMessage = 'Failed to mark notification as unread';
-      return false;
+      _errorMessage = 'Failed to mark all as read: ${e.toString()}';
     }
   }
 
   // Delete notification
-  Future<bool> deleteNotification(String notificationId) async {
+  Future<void> deleteNotification(String notificationId) async {
     try {
+      await SupabaseConfig.client
+          .from('notifications')
+          .delete()
+          .eq('id', notificationId);
+
       _notifications.removeWhere((n) => n.id == notificationId);
       notifyListeners();
-      return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete notification';
-      return false;
+      _errorMessage = 'Failed to delete: ${e.toString()}';
     }
   }
 
-  // Clear all notifications
-  Future<bool> clearAll() async {
+  // Create notification (for helpdesk/admin use)
+  Future<bool> createNotification({
+    required String userId,
+    required String title,
+    required String message,
+    required String type,
+    String? ticketId,
+    String? ticketTitle,
+    Map<String, dynamic>? data,
+  }) async {
     try {
-      _notifications.clear();
-      notifyListeners();
+      await SupabaseConfig.client.from('notifications').insert({
+        'user_id': userId,
+        'title': title,
+        'message': message,
+        'type': type,
+        'ticket_id': ticketId,
+        'ticket_title': ticketTitle,
+        'data': data,
+      });
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to clear notifications';
+      _errorMessage = 'Failed to create notification: ${e.toString()}';
       return false;
     }
   }
 
-  // Add new notification (for demo purposes)
-  void addNotification(NotificationModel notification) {
-    _notifications.insert(0, notification);
-    notifyListeners();
-  }
-
-  // Refresh notifications
+  // Refresh
   Future<void> refresh() async {
     await _loadNotifications();
   }
@@ -163,10 +180,6 @@ class NotificationProvider extends ChangeNotifier {
   // Get system notifications
   List<NotificationModel> get systemNotifications =>
       _notifications.where((n) => n.isSystemRelated).toList();
-
-  // Get unread notifications
-  List<NotificationModel> get unreadNotifications =>
-      _notifications.where((n) => !n.isRead).toList();
 
   // Get today's notifications
   List<NotificationModel> get todayNotifications =>

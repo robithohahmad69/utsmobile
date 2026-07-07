@@ -99,8 +99,9 @@ class NotificationModel {
       type == 'ticket_created' ||
       type == 'ticket_updated' ||
       type == 'ticket_assigned' ||
+      type == 'ticket_progress' ||
       type == 'ticket_comment' ||
-      type == 'ticket_resolved' ||
+      type == 'comment_added' ||
       type == 'ticket_closed';
 
   // Check if notification type is system related
@@ -113,10 +114,12 @@ class NotificationModel {
       case 'ticket_created':
         return '🎫';
       case 'ticket_updated':
-        return '✏️';
+      case 'ticket_progress':
+        return '📝';
       case 'ticket_assigned':
         return '👤';
       case 'ticket_comment':
+      case 'comment_added':
         return '💬';
       case 'ticket_resolved':
         return '✅';
@@ -139,15 +142,17 @@ class NotificationModel {
       case 'ticket_created':
         return '#3B82F6'; // Blue
       case 'ticket_updated':
+      case 'ticket_progress':
         return '#F59E0B'; // Orange
       case 'ticket_assigned':
         return '#8B5CF6'; // Purple
       case 'ticket_comment':
+      case 'comment_added':
         return '#10B981'; // Green
       case 'ticket_resolved':
         return '#10B981'; // Green
       case 'ticket_closed':
-        return '#6B7280'; // Gray
+        return '#34C759'; // Green
       case 'system':
         return '#6B7280'; // Gray
       case 'maintenance':

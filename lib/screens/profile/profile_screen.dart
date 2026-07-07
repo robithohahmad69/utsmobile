@@ -1,385 +1,437 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/app_router.dart';
-import '../../../core/constants.dart';
-import '../../../providers/auth_provider.dart';
-import '../../../providers/theme_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../widgets/ios/ios_card.dart';
+import '../../widgets/ios/ios_button.dart';
+import 'edit_profile_screen.dart';
+import 'change_password_screen.dart';
+import '../auth/login_screen.dart'; // sesuaikan path dengan lokasi LoginScreen kamu
 
+/// iOS Minimalist Profile Screen
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _showLogoutDialog(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Logout'),
-        content: Text('Apakah Anda yakin ingin keluar?'),
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final user = authProvider.currentUser;
+    final isDark = themeProvider.isDark;
+
+    return Scaffold(
+      backgroundColor: isDark
+          ? AppColors.backgroundDark
+          : AppColors.backgroundLight,
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        title: Text(
+          'Profile',
+          style: isDark ? AppTextStyles.headlineDark : AppTextStyles.headlineLight,
+        ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-            ),
-            child: Text('Keluar'),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              // Navigate to settings
+            },
           ),
         ],
       ),
-    );
-
-    if (confirmed == true && context.mounted) {
-      await context.read<AuthProvider>().logout();
-      if (context.mounted) {
-        AppRouter.navigateToLogin(context);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // App Bar with Profile Header
-          SliverAppBar(
-            expandedHeight: 200,
-            floating: false,
-            pinned: true,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.primaryAccent,
-                      AppColors.secondaryAccent,
-                    ],
-                  ),
-                ),
-                child: SafeArea(
-                  child: Center(
-                    child: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        final user = authProvider.currentUser;
-                        return Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CircleAvatar(
-                              radius: 50,
-                              backgroundColor: Colors.white,
-                              child: Text(
-                                user?.initials ?? 'U',
-                                style: TextStyle(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primaryAccent,
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: AppSizes.marginMedium),
-                            Text(
-                              user?.fullName ?? 'User',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            SizedBox(height: AppSizes.marginSmall),
-                            Text(
-                              user?.email ?? '',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.white.withOpacity(0.9),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Content
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(AppSizes.paddingMedium),
-              child: Column(
+      body: SingleChildScrollView(
+        padding: AppSpacing.screenPadding,
+        child: Column(
+          children: [
+            // Profile Header
+            IosCard(
+              child: Row(
                 children: [
-                  // Account Info
-                  _SectionHeader(title: 'Informasi Akun'),
-                  _ProfileTile(
-                    icon: Icons.person_outline,
-                    title: 'Nama Lengkap',
-                    subtitle: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return Text(authProvider.currentUser?.fullName ?? '-');
-                      },
-                    ),
+                  // Avatar
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: isDark
+                        ? AppColors.surface1Dark
+                        : AppColors.surface1Light,
+                    child: user?.avatar != null && user!.avatar!.isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(32),
+                            child: Image.network(
+                              user.avatar!,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : Text(
+                            user?.initials ?? 'U',
+                            style: isDark
+                                ? AppTextStyles.title2Dark
+                                : AppTextStyles.title2Light,
+                          ),
                   ),
-                  _ProfileTile(
-                    icon: Icons.email_outlined,
-                    title: 'Email',
-                    subtitle: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return Text(authProvider.currentUser?.email ?? '-');
-                      },
-                    ),
-                  ),
-                  _ProfileTile(
-                    icon: Icons.phone_outlined,
-                    title: 'Telepon',
-                    subtitle: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return Text(authProvider.currentUser?.phone ?? '-');
-                      },
-                    ),
-                  ),
-                  _ProfileTile(
-                    icon: Icons.business_outlined,
-                    title: 'Departemen',
-                    subtitle: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return Text(authProvider.currentUser?.department ?? '-');
-                      },
-                    ),
-                  ),
-                  _ProfileTile(
-                    icon: Icons.work_outline,
-                    title: 'Posisi',
-                    subtitle: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return Text(authProvider.currentUser?.position ?? '-');
-                      },
-                    ),
-                  ),
-                  _ProfileTile(
-                    icon: Icons.admin_panel_settings_outlined,
-                    title: 'Role',
-                    subtitle: Consumer<AuthProvider>(
-                      builder: (context, authProvider, _) {
-                        return Text(authProvider.currentUser?.role ?? 'user');
-                      },
-                    ),
-                  ),
-                  SizedBox(height: AppSizes.marginLarge),
-
-                  // Settings
-                  _SectionHeader(title: 'Pengaturan'),
-                  _SettingTile(
-                    icon: Icons.dark_mode_outlined,
-                    title: 'Dark Mode',
-                    trailing: Consumer<ThemeProvider>(
-                      builder: (context, themeProvider, _) {
-                        return Switch(
-                          value: themeProvider.isDarkMode,
-                          onChanged: (value) {
-                            themeProvider.toggleTheme();
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  _SettingTile(
-                    icon: Icons.notifications_outlined,
-                    title: 'Notifikasi',
-                    trailing: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                    ),
-                    onTap: () {
-                      // TODO: Implement notifications navigation
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Fitur notifikasi akan segera hadir')),
-                      );
-                    },
-                  ),
-                  _SettingTile(
-                    icon: Icons.language_outlined,
-                    title: 'Bahasa',
-                    subtitle: 'Indonesia',
-                    trailing: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                    ),
-                    onTap: () {
-                      // TODO: Implement language selection
-                    },
-                  ),
-                  SizedBox(height: AppSizes.marginLarge),
-
-                  // Other
-                  _SectionHeader(title: 'Lainnya'),
-                  _SettingTile(
-                    icon: Icons.help_outline,
-                    title: 'Bantuan',
-                    trailing: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                    ),
-                    onTap: () {
-                      // TODO: Implement help
-                    },
-                  ),
-                  _SettingTile(
-                    icon: Icons.info_outline,
-                    title: 'Tentang Aplikasi',
-                    subtitle: 'Versi 1.0.0',
-                    trailing: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                    ),
-                    onTap: () {
-                      // TODO: Implement about
-                    },
-                  ),
-                  _SettingTile(
-                    icon: Icons.privacy_tip_outlined,
-                    title: 'Kebijakan Privasi',
-                    trailing: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                    ),
-                    onTap: () {
-                      // TODO: Implement privacy policy
-                    },
-                  ),
-                  SizedBox(height: AppSizes.marginLarge),
-
-                  // Logout Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _showLogoutDialog(context),
-                      icon: Icon(Icons.logout),
-                      label: Text('Logout'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.error,
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(
-                          vertical: AppSizes.paddingMedium,
+                  AppSpacing.hlg,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.fullName ?? 'User',
+                          style: isDark
+                              ? AppTextStyles.headlineDark
+                              : AppTextStyles.headlineLight,
                         ),
-                      ),
+                        AppSpacing.vxs,
+                        Text(
+                          user?.email ?? '',
+                          style: (isDark
+                                  ? AppTextStyles.bodyDark
+                                  : AppTextStyles.bodyLight)
+                              .copyWith(
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondaryLight,
+                          ),
+                        ),
+                        AppSpacing.vxs,
+                        _buildRoleBadge(user?.role ?? 'user', isDark),
+                      ],
                     ),
                   ),
-                  SizedBox(height: AppSizes.marginXLarge),
+                  Icon(
+                    Icons.chevron_right,
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
+                  ),
                 ],
               ),
             ),
+
+            AppSpacing.vlg,
+
+            // Personal Information Section
+            _buildSectionHeader('Personal Information', isDark),
+            AppSpacing.vmd,
+            IosCardSection(
+              children: [
+                _buildInfoRow(
+                  Icons.phone_outlined,
+                  'Phone',
+                  user?.phone ?? 'Not set',
+                  isDark,
+                ),
+                _buildInfoRow(
+                  Icons.business_outlined,
+                  'Department',
+                  user?.department ?? 'Not set',
+                  isDark,
+                ),
+                _buildInfoRow(
+                  Icons.badge_outlined,
+                  'Position',
+                  user?.position ?? 'Not set',
+                  isDark,
+                ),
+              ],
+            ),
+
+            AppSpacing.vlg,
+
+            // Account Section
+            _buildSectionHeader('Account', isDark),
+            AppSpacing.vmd,
+            IosCardSection(
+              children: [
+                _buildActionRow(
+                  Icons.edit_outlined,
+                  'Edit Profile',
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const EditProfileScreen(),
+                      ),
+                    );
+                  },
+                  isDark,
+                ),
+                _buildActionRow(
+                  Icons.lock_outlined,
+                  'Change Password',
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ChangePasswordScreen(),
+                      ),
+                    );
+                  },
+                  isDark,
+                ),
+              ],
+            ),
+
+            AppSpacing.vlg,
+
+            // App Section
+            _buildSectionHeader('App', isDark),
+            AppSpacing.vmd,
+            IosCardSection(
+              children: [
+                _buildSwitchRow(
+                  Icons.dark_mode_outlined,
+                  'Dark Mode',
+                  themeProvider.isDarkMode,
+                  (value) => themeProvider.toggleTheme(),
+                  isDark,
+                ),
+              ],
+            ),
+
+            AppSpacing.vxxl,
+
+            // Logout Button
+            IosButton(
+              text: 'Sign Out',
+              onPressed: () async {
+                await authProvider.logout();
+                if (context.mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) => const LoginScreen(),
+                    ),
+                    (route) => false, // hapus semua route di stack
+                  );
+                }
+              },
+              type: IosButtonType.tertiary,
+              fullWidth: true,
+            ),
+
+            AppSpacing.vxxl,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleBadge(String role, bool isDark) {
+    Color color;
+    String label;
+    switch (role.toLowerCase()) {
+      case 'admin':
+        color = AppColors.priorityHigh;
+        label = 'Admin';
+        break;
+      case 'helpdesk':
+        color = AppColors.statusInProgress;
+        label = 'Helpdesk';
+        break;
+      default:
+        color = AppColors.statusOpen;
+        label = 'User';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusBadge),
+        border: Border.all(
+          color: color.withValues(alpha: 0.3),
+          width: AppSpacing.borderWidth,
+        ),
+      ),
+      child: Text(
+        label,
+        style: (isDark ? AppTextStyles.caption2Dark : AppTextStyles.caption2Light)
+            .copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, bool isDark) {
+    return Padding(
+      padding: EdgeInsets.only(left: AppSpacing.xs),
+      child: Text(
+        title,
+        style: (isDark ? AppTextStyles.caption1Dark : AppTextStyles.caption1Light)
+            .copyWith(
+          color: isDark
+              ? AppColors.textSecondaryDark
+              : AppColors.textSecondaryLight,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value, bool isDark) {
+    return Padding(
+      padding: AppSpacing.listPadding,
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.surface1Dark
+                  : AppColors.surface1Light,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isDark
+                    ? AppColors.surface3Dark
+                    : AppColors.surface3Light,
+                width: AppSpacing.borderWidth,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: AppSpacing.iconSmall,
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondaryLight,
+            ),
+          ),
+          AppSpacing.hlg,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: (isDark
+                          ? AppTextStyles.caption2Dark
+                          : AppTextStyles.caption2Light)
+                      .copyWith(
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
+                  ),
+                ),
+                AppSpacing.vxs,
+                Text(
+                  value,
+                  style: isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
-}
 
-class _SectionHeader extends StatelessWidget {
-  final String title;
-
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: EdgeInsets.only(
-        left: AppSizes.paddingSmall,
-        bottom: AppSizes.marginMedium,
-      ),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.primary,
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Widget subtitle;
-
-  const _ProfileTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      margin: EdgeInsets.only(bottom: AppSizes.marginSmall),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-        border: Border.all(
-          color: theme.colorScheme.outline,
-        ),
-      ),
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: subtitle,
-        enabled: false,
-      ),
-    );
-  }
-}
-
-class _SettingTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _SettingTile({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      margin: EdgeInsets.only(bottom: AppSizes.marginSmall),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-        border: Border.all(
-          color: theme.colorScheme.outline,
-        ),
-      ),
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: subtitle != null ? Text(subtitle!) : null,
-        trailing: trailing ??
-            Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
+  Widget _buildActionRow(
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+    bool isDark,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: AppSpacing.listPadding,
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.surface1Dark
+                    : AppColors.surface1Light,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark
+                      ? AppColors.surface3Dark
+                      : AppColors.surface3Light,
+                  width: AppSpacing.borderWidth,
+                ),
+              ),
+              child: Icon(
+                icon,
+                size: AppSpacing.iconSmall,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
+              ),
             ),
-        onTap: onTap,
+            AppSpacing.hlg,
+            Expanded(
+              child: Text(
+                label,
+                style: isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight,
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: AppSpacing.iconMedium,
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondaryLight,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSwitchRow(
+    IconData icon,
+    String label,
+    bool value,
+    ValueChanged<bool> onChanged,
+    bool isDark,
+  ) {
+    return Padding(
+      padding: AppSpacing.listPadding,
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.surface1Dark
+                  : AppColors.surface1Light,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isDark
+                    ? AppColors.surface3Dark
+                    : AppColors.surface3Light,
+                width: AppSpacing.borderWidth,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: AppSpacing.iconSmall,
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondaryLight,
+            ),
+          ),
+          AppSpacing.hlg,
+          Expanded(
+            child: Text(
+              label,
+              style: isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight,
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

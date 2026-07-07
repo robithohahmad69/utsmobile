@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import '../models/ticket_model.dart';
-import '../core/constants.dart';
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_text_styles.dart';
+import '../widgets/ios/ios_card.dart';
+import '../widgets/ios/ios_badge.dart';
 import 'status_badge.dart';
-import 'neu_box.dart';
 
-/// Neumorphic Ticket Card dengan press animation
+/// iOS Minimalist Ticket Card
+/// Flat design with border, no shadow
 class TicketCard extends StatelessWidget {
   final TicketModel ticket;
   final VoidCallback? onTap;
@@ -19,11 +23,11 @@ class TicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // FIXED: NeuCard doesn't support onLongPress parameter, only onTap
-    return NeuCard(
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return IosCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSizes.radiusLarge),
-      padding: EdgeInsets.all(AppSizes.paddingMedium),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -32,106 +36,117 @@ class TicketCard extends StatelessWidget {
             children: [
               // ID Badge
               Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppSizes.paddingSmall,
-                  vertical: AppSizes.paddingExtraSmall,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  // FIXED: withOpacity deprecated, use withValues instead
-                  color: AppColors.primaryAccent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(AppSizes.radiusSmall),
+                  color: (isDark
+                          ? AppColors.surface1Dark
+                          : AppColors.surface1Light)
+                      .withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
                   border: Border.all(
-                    // FIXED: withOpacity deprecated, use withValues instead
-                    color: AppColors.primaryAccent.withValues(alpha: 0.3),
-                    width: 1,
+                    color: isDark
+                        ? AppColors.surface3Dark
+                        : AppColors.surface3Light,
+                    width: AppSpacing.borderWidth,
                   ),
                 ),
                 child: Text(
-                  ticket.id,
-                  style: TextStyle(
-                    color: AppColors.primaryAccent,
-                    fontSize: AppSizes.fontSmall,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Poppins',
+                  '#${ticket.id.substring(0, 8)}',
+                  style: (isDark
+                          ? AppTextStyles.caption2Dark
+                          : AppTextStyles.caption2Light)
+                      .copyWith(
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
                   ),
                 ),
               ),
               const Spacer(),
-              StatusBadge(status: ticket.status),
+              IosBadge.status(ticket.status),
             ],
           ),
-          SizedBox(height: AppSizes.marginMedium),
+          AppSpacing.vmd,
 
           // Title
           Text(
             ticket.title,
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: AppSizes.fontLarge,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
-            ),
+            style: isDark ? AppTextStyles.headlineDark : AppTextStyles.headlineLight,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(height: AppSizes.marginSmall),
+          AppSpacing.vsm,
 
           // Description
           Text(
             ticket.description,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: AppSizes.fontMedium,
-              fontFamily: 'Poppins',
+            style: (isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight)
+                .copyWith(
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondaryLight,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(height: AppSizes.marginMedium),
+          AppSpacing.vmd,
 
           // Badges: Priority and Category
           Wrap(
-            spacing: AppSizes.marginSmall,
-            runSpacing: AppSizes.marginSmall,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              PriorityBadge(priority: ticket.priority),
-              CategoryBadge(category: ticket.category),
+              IosBadge.priority(ticket.priority),
+              IosBadge.category(ticket.category),
             ],
           ),
-          SizedBox(height: AppSizes.marginMedium),
+          AppSpacing.vmd,
 
           // Footer: Created by and Time
           Row(
             children: [
               Icon(
                 Icons.person_outline,
-                size: AppSizes.iconSmall,
-                color: AppColors.textSecondary,
+                size: AppSpacing.iconSmall,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
               ),
-              SizedBox(width: AppSizes.marginSmall),
+              AppSpacing.hsm,
               Expanded(
                 child: Text(
                   ticket.createdByName ?? 'Unknown',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: AppSizes.fontSmall,
-                    fontFamily: 'Poppins',
+                  style: (isDark
+                          ? AppTextStyles.caption1Dark
+                          : AppTextStyles.caption1Light)
+                      .copyWith(
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               Icon(
                 Icons.access_time,
-                size: AppSizes.iconSmall,
-                color: AppColors.textSecondary,
+                size: AppSpacing.iconSmall,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
               ),
-              SizedBox(width: AppSizes.marginSmall),
+              AppSpacing.hsm,
               Text(
                 ticket.timeAgo,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: AppSizes.fontSmall,
-                  fontFamily: 'Poppins',
+                style: (isDark
+                        ? AppTextStyles.caption1Dark
+                        : AppTextStyles.caption1Light)
+                    .copyWith(
+                  color: isDark
+                      ? AppColors.textSecondaryDark
+                      : AppColors.textSecondaryLight,
                 ),
               ),
             ],
@@ -139,21 +154,26 @@ class TicketCard extends StatelessWidget {
 
           // Show comment count if there are comments
           if (ticket.comments.isNotEmpty) ...[
-            SizedBox(height: AppSizes.marginSmall),
+            AppSpacing.vsm,
             Row(
               children: [
                 Icon(
                   Icons.comment_outlined,
-                  size: AppSizes.iconSmall,
-                  color: AppColors.textSecondary,
+                  size: AppSpacing.iconSmall,
+                  color: isDark
+                      ? AppColors.textSecondaryDark
+                      : AppColors.textSecondaryLight,
                 ),
-                SizedBox(width: AppSizes.marginSmall),
+                AppSpacing.hsm,
                 Text(
                   '${ticket.comments.length} ${ticket.comments.length == 1 ? 'comment' : 'comments'}',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: AppSizes.fontSmall,
-                    fontFamily: 'Poppins',
+                  style: (isDark
+                          ? AppTextStyles.caption1Dark
+                          : AppTextStyles.caption1Light)
+                      .copyWith(
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
                   ),
                 ),
               ],
@@ -162,25 +182,23 @@ class TicketCard extends StatelessWidget {
 
           // Show assigned info if assigned
           if (ticket.assignedToName != null) ...[
-            SizedBox(height: AppSizes.marginSmall),
+            AppSpacing.vsm,
             Row(
               children: [
                 Icon(
                   Icons.assignment_ind_outlined,
-                  size: AppSizes.iconSmall,
-                  color: AppColors.primaryAccent,
+                  size: AppSpacing.iconSmall,
+                  color: AppColors.statusOpen,
                 ),
-                SizedBox(width: AppSizes.marginSmall),
+                AppSpacing.hsm,
                 Expanded(
                   child: Text(
                     'Assigned to ${ticket.assignedToName}',
-                    style: TextStyle(
-                      color: AppColors.primaryAccent,
-                      fontSize: AppSizes.fontSmall,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Poppins',
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                    style: (isDark
+                            ? AppTextStyles.caption1Dark
+                            : AppTextStyles.caption1Light)
+                        .copyWith(color: AppColors.statusOpen),
+                  overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -192,7 +210,7 @@ class TicketCard extends StatelessWidget {
   }
 }
 
-/// Compact Ticket List Tile dengan neumorphic style
+/// iOS Minimalist Ticket List Tile
 class TicketListTile extends StatelessWidget {
   final TicketModel ticket;
   final VoidCallback? onTap;
@@ -209,273 +227,84 @@ class TicketListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // FIXED: NeuCard doesn't support onLongPress parameter, only onTap
-    return NeuCard(
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return IosListItemCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-      padding: EdgeInsets.all(AppSizes.paddingMedium),
-      child: Row(
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: isDark
+              ? AppColors.surface1Dark
+              : AppColors.surface1Light,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSmall),
+          border: Border.all(
+            color: isDark
+                ? AppColors.surface3Dark
+                : AppColors.surface3Light,
+            width: AppSpacing.borderWidth,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            ticket.categoryIcon,
+            style: TextStyle(fontSize: 20),
+          ),
+        ),
+      ),
+      title: Text(
+        ticket.title,
+        style: isDark ? AppTextStyles.bodyMediumDark : AppTextStyles.bodyMediumLight,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Category Icon
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppSizes.radiusMedium),
-              boxShadow: NeuShadow.raised,
+          Text(
+            ticket.description,
+            style: (isDark ? AppTextStyles.bodyDark : AppTextStyles.bodyLight)
+                .copyWith(
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondaryLight,
             ),
-            child: Center(
-              child: Text(
-                ticket.categoryIcon,
-                style: TextStyle(fontSize: AppSizes.fontLarge),
-              ),
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(width: AppSizes.marginMedium),
-
-          // Content
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Title and Status row
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ticket.title,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: AppSizes.fontMedium,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Poppins',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    SizedBox(width: AppSizes.marginSmall),
-                    StatusBadge(
-                      status: ticket.status,
-                      fontSize: AppSizes.fontSmall - 2,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppSizes.paddingSmall,
-                        vertical: 2,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: AppSizes.marginSmall),
-
-                // Description
-                Text(
-                  ticket.description,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: AppSizes.fontSmall,
-                    fontFamily: 'Poppins',
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: AppSizes.marginSmall),
-
-                // Priority and Category badges
-                Row(
-                  children: [
-                    PriorityBadge(
-                      priority: ticket.priority,
-                      fontSize: AppSizes.fontSmall - 2,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppSizes.paddingSmall,
-                        vertical: 2,
-                      ),
-                    ),
-                    SizedBox(width: AppSizes.marginSmall),
-                    CategoryBadge(
-                      category: ticket.category,
-                      fontSize: AppSizes.fontSmall - 2,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppSizes.paddingSmall,
-                        vertical: 2,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Trailing info
-          Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
+          AppSpacing.vxs,
+          Row(
             children: [
-              Text(
-                ticket.timeAgo,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: AppSizes.fontSmall,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-              if (showAssignedUser && ticket.assignedToName != null)
-                Icon(
-                  Icons.assignment_ind,
-                  size: AppSizes.iconSmall,
-                  color: AppColors.primaryAccent,
-                ),
+              IosBadge.priority(ticket.priority),
+              AppSpacing.hsm,
+              IosBadge.category(ticket.category),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Priority Badge Widget
-class PriorityBadge extends StatelessWidget {
-  final String priority;
-  final double? fontSize;
-  final EdgeInsetsGeometry? padding;
-
-  const PriorityBadge({
-    super.key,
-    required this.priority,
-    this.fontSize,
-    this.padding,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final priorityLower = priority.toLowerCase();
-    Color textColor;
-    IconData? icon;
-
-    switch (priorityLower) {
-      case 'low':
-        textColor = AppColors.priorityLow;
-        icon = Icons.arrow_downward;
-        break;
-      case 'medium':
-        textColor = AppColors.priorityMedium;
-        icon = Icons.remove;
-        break;
-      case 'high':
-        textColor = AppColors.priorityHigh;
-        icon = Icons.arrow_upward;
-        break;
-      case 'urgent':
-        textColor = AppColors.priorityUrgent;
-        icon = Icons.priority_high;
-        break;
-      default:
-        textColor = AppColors.textSecondary;
-        icon = Icons.help_outline;
-    }
-
-    return Container(
-      padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: AppSizes.paddingMedium,
-            vertical: AppSizes.paddingSmall,
-          ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        boxShadow: NeuShadow.raised,
-      ),
-      // FIXED: icon is never null (always assigned), remove unnecessary null check
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: fontSize != null ? fontSize! + 4 : AppSizes.iconSmall,
-            color: textColor,
-          ),
-          SizedBox(width: AppSizes.marginSmall),
-          Text(
-            priority,
-            style: TextStyle(
-              color: textColor,
-              fontSize: fontSize ?? AppSizes.fontSmall,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Category Badge Widget
-class CategoryBadge extends StatelessWidget {
-  final String category;
-  final double? fontSize;
-  final EdgeInsetsGeometry? padding;
-
-  const CategoryBadge({
-    super.key,
-    required this.category,
-    this.fontSize,
-    this.padding,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final categoryLower = category.toLowerCase();
-    String emoji;
-    Color categoryColor;
-
-    switch (categoryLower) {
-      case 'hardware':
-        emoji = '💻';
-        categoryColor = AppColors.categoryHardware;
-        break;
-      case 'software':
-        emoji = '🔧';
-        categoryColor = AppColors.categorySoftware;
-        break;
-      case 'network':
-        emoji = '🌐';
-        categoryColor = AppColors.categoryNetwork;
-        break;
-      default:
-        emoji = '📋';
-        categoryColor = AppColors.categoryOther;
-    }
-
-    return Container(
-      padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: AppSizes.paddingMedium,
-            vertical: AppSizes.paddingSmall,
-          ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        boxShadow: NeuShadow.raised,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            emoji,
-            style: TextStyle(fontSize: fontSize ?? AppSizes.fontMedium),
-          ),
-          SizedBox(width: AppSizes.marginSmall),
-          Text(
-            category,
-            style: TextStyle(
-              color: categoryColor,
-              fontSize: fontSize ?? AppSizes.fontSmall,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Poppins',
+            ticket.timeAgo,
+            style: (isDark
+                    ? AppTextStyles.caption2Dark
+                    : AppTextStyles.caption2Light)
+                .copyWith(
+              color: isDark
+                  ? AppColors.textTertiaryDark
+                  : AppColors.textTertiaryLight,
             ),
           ),
+          if (showAssignedUser && ticket.assignedToName != null)
+            Icon(
+              Icons.assignment_ind,
+              size: AppSpacing.iconSmall,
+              color: AppColors.statusOpen,
+            ),
         ],
       ),
     );

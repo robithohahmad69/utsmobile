@@ -28,7 +28,13 @@ migrate_working_dir/
 .packages
 .pub-cache/
 .pub/
+
+# Build artifacts (but allow APK files)
 /build/
+!/build/app/
+!/build/app/outputs/
+!/build/app/outputs/flutter-apk/
+!/build/app/outputs/flutter-apk/*.apk
 
 # Symbolication related
 app.*.symbols
@@ -42,7 +48,6 @@ app.*.map.json
 /android/app/release
 
 # Web related
-lib/generated_plugin_registrant.dart
 
 # Windows related
 //windows/flutter/ephemeral/
@@ -56,3 +61,35 @@ lib/generated_plugin_registrant.dart
 # Custom
 md.zip
 *.zip
+
+# Development/Analysis Files (DLL folder)
+DLL/
+node_modules/
+package.json
+package-lock.json
+
+# Additional IDE files
+.metadata
+*.iml
+
+# Development documentation
+ANALISIS_*.md
+*_GUIDE.md
+*_FIX_GUIDE.md
+*_DEBUG*.md
+*_PROGRESS*.md
+
+# Migration files (stored in DLL)
+fix_*.sql
+*_FIX.sql
+*_SYSTEM.sql
+*_UPDATE.sql
+QUICK_*.sql
+MINIMAL_*.sql
+SAFE_*.sql
+
+# Analysis files
+COMPLETE_IMPLEMENTATION_GUIDE.md
+PRD_COMPLIANCE_AUDIT.md
+IOS_MINIMALIST_REDESIGN_PLAN.md
+SUPABASE_MIGRATION_GUIDE.md

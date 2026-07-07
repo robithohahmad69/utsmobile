@@ -56,11 +56,11 @@ class TicketModel {
       updatedAt: json['updatedAt'] != null
           ? DateTime.parse(json['updatedAt'])
           : DateTime.now(),
-      resolvedAt: json['resolvedAt'] != null
-          ? DateTime.parse(json['resolvedAt'])
+      resolvedAt: json['resolvedAt'] ?? json['resolved_at'] != null
+          ? DateTime.parse(json['resolvedAt'] ?? json['resolved_at'])
           : null,
-      closedAt: json['closedAt'] != null
-          ? DateTime.parse(json['closedAt'])
+      closedAt: json['closedAt'] ?? json['closed_at'] != null
+          ? DateTime.parse(json['closedAt'] ?? json['closed_at'])
           : null,
       comments: (json['comments'] as List<dynamic>?)
               ?.map((e) => TicketComment.fromJson(e))
@@ -140,29 +140,32 @@ class TicketModel {
   // Check if ticket is open
   bool get isOpen => status.toLowerCase() == 'open';
 
-  // Check if ticket is in progress
-  bool get isInProgress => status.toLowerCase() == 'in progress';
+  // Check if ticket is assigned
+  bool get isAssigned => status.toLowerCase() == 'assigned';
 
-  // Check if ticket is resolved
-  bool get isResolved => status.toLowerCase() == 'resolved';
+  // Check if ticket is on progress
+  bool get isOnProgress => status.toLowerCase() == 'on progress';
+
+  // Check if ticket is resolved (removed, use isClosed now)
+  // bool get isResolved => status.toLowerCase() == 'resolved';
 
   // Check if ticket is closed
   bool get isClosed => status.toLowerCase() == 'closed';
 
-  // Check if ticket is active (not resolved or closed)
-  bool get isActive => isOpen || isInProgress;
+  // Check if ticket is active (not closed)
+  bool get isActive => isOpen || isAssigned || isOnProgress;
 
   // Get status color code
   String get statusColor {
     switch (status.toLowerCase()) {
       case 'open':
         return '#3B82F6'; // Blue
-      case 'in progress':
+      case 'assigned':
+        return '#8B5CF6'; // Purple
+      case 'on progress':
         return '#F59E0B'; // Orange
-      case 'resolved':
-        return '#10B981'; // Green
       case 'closed':
-        return '#6B7280'; // Gray
+        return '#10B981'; // Green
       default:
         return '#6B7280';
     }
@@ -248,7 +251,9 @@ class TicketComment {
       isInternal: json['isInternal'] ?? json['is_internal'] ?? false,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'])
-          : DateTime.now(),
+          : json['created_at'] != null
+              ? DateTime.parse(json['created_at'])
+              : DateTime.now(),
     );
   }
 
