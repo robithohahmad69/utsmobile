@@ -42,7 +42,10 @@
       "PowerShell(flutter devices *)",
       "PowerShell(if \\(-not \\(Test-Path \"C:\\\\laragon\\\\www\\\\uts mobile\\\\DLL\"\\)\\) { New-Item -ItemType Directory -Path \"C:\\\\laragon\\\\www\\\\uts mobile\\\\DLL\" -Force })",
       "PowerShell(Move-Item *)",
-      "PowerShell(Expand-Archive *)"
+      "PowerShell(Expand-Archive *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)"
     ]
   }
 }
